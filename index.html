@@ -469,6 +469,18 @@
         .page-head .back { display: inline-flex; min-height: 44px; align-items: center; font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line-strong); }
         @media (max-width: 960px) { .tool-links { grid-template-columns: 1fr; } .tool-link { min-height: 0; } }
     </style>
+
+    <style>
+        /* PW04: four cards in the tool strip; quiz card in deep green to mark it as a game */
+        .tool-links { grid-template-columns: repeat(4, 1fr); }
+        .tool-link--fun { background: #123E31; border-color: #123E31; }
+        .tool-link--fun h3, .tool-link.tool-link--fun span.go { color: #FFFDF8; }
+        .tool-link--fun p { color: #CFE0D7; }
+        .tool-link--fun .section-label { color: #E9C48F; }
+        @media (hover: hover) and (pointer: fine) { .tool-link--fun:hover { border-color: #1C5A47; } }
+        @media (max-width: 1100px) { .tool-links { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px) { .tool-links { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
 
@@ -742,6 +754,7 @@
         <a class="tool-link" href="/tools/#tools"><span class="section-label">Decision Tool</span><h3>How Much Can I Borrow?</h3><p>Know your number before anyone quotes you one.</p><span class="go">Open tool →</span></a>
         <a class="tool-link" href="/tools/#stamp-duty"><span class="section-label">Decision Tool</span><h3>Stamp Duty &amp; ABSD</h3><p>See the exact tax before you commit.</p><span class="go">Open tool →</span></a>
         <a class="tool-link" href="/bto-vs-resale/"><span class="section-label">Decision Tool</span><h3>BTO vs Resale</h3><p>Compare a BTO flat with a resale flat side by side.</p><span class="go">Open tool →</span></a>
+        <a class="tool-link tool-link--fun" href="https://angie-ceo.com/property-playground/#quiz" target="_blank" rel="noopener"><span class="section-label">Just for fun</span><h3>Home, lah.</h3><p>Find your Singapore home personality with a playful three-question quiz. All homes are fictional.</p><span class="go">Take the quiz ↗</span></a>
     </div>
 </section>
 
