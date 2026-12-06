@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
+import { kill } from 'node:process';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const stylesheet = '<link rel="stylesheet" href="/assets/chatbot/chatbot.css">';
@@ -30,7 +31,7 @@ export default { async fetch(request, env) {
   const port = socket.address().port;
   await new Promise(resolve => socket.close(resolve));
   origin = `http://127.0.0.1:${port}`;
-  process = spawn('npx', ['wrangler', 'dev', entry, '--config', join(root, 'config/wrangler.jsonc'), '--port', String(port), '--persist-to', join(directory, 'state'), '--show-interactive-dev-session', 'false'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  process = spawn('npx', ['wrangler', 'dev', entry, '--config', join(root, 'config/wrangler.jsonc'), '--port', String(port), '--persist-to', join(directory, 'state'), '--show-interactive-dev-session', 'false'], { cwd: root, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   process.stdout.on('data', data => { output += data; });
   process.stderr.on('data', data => { output += data; });
   for (let attempt = 0; attempt < 150; attempt++) {
@@ -46,10 +47,17 @@ export default { async fetch(request, env) {
 }, { timeout: 35000 });
 
 after(async () => {
-  if (process && process.exitCode === null) {
-    process.kill('SIGTERM');
-    await Promise.race([new Promise(resolve => process.once('exit', resolve)), setTimeout(2000)]);
-    if (process.exitCode === null) process.kill('SIGKILL');
+  if (process) {
+    for (const signal of ['SIGTERM', 'SIGKILL']) {
+      try {
+        kill(-process.pid, signal);
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+      }
+      if (signal === 'SIGTERM' && process.exitCode === null) await Promise.race([new Promise(resolve => process.once('exit', resolve)), setTimeout(2000)]);
+    }
+    process.stdout.destroy();
+    process.stderr.destroy();
   }
   if (directory) await rm(directory, { recursive: true, force: true });
 });
