@@ -1,0 +1,9 @@
+.git/**
+.wrangler/**
+.DS_Store
+.env*
+config/**
+tests/**
+scripts/gemini-chat.mjs
+scripts/chat-worker.mjs
+data/chat-context.json

@@ -1,0 +1,11 @@
+{
+  "name": "propertywilson",
+  "main": "../scripts/chat-worker.mjs",
+  "account_id": "e1e67192071c16fe61b2f09bd25b8716",
+  "compatibility_date": "2026-10-13",
+  "workers_dev": false,
+  "assets": {"directory": "..", "binding": "ASSETS", "run_worker_first": true},
+  "vars": {"CHAT_ENABLED": "true"},
+  "d1_databases": [{"binding": "CHAT_BUDGET", "database_name": "propertywilson-chat-limits", "database_id": "5a2fce28-ae1f-4b28-900d-00797657ca26"}],
+  "observability": {"enabled": false}
+}
