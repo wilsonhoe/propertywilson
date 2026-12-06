@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const source = readFileSync(new URL('../assets/chatbot/chatbot.js', import.meta.url), 'utf8');
 
-function harness() {
+function harness({ viewport } = {}) {
   let document;
   class Element {
     constructor(tag) {
@@ -17,8 +17,11 @@ function harness() {
       this.hidden = false;
       this.isConnected = true;
       this.textContent = '';
+      this.style = { values: new Map(), setProperty(name, value) { this.values.set(name, value); } };
     }
     set innerHTML(_) { throw new Error('Unsafe rendering'); }
+    get textContent() { return this.text + this.children.map(child => child.textContent).join(''); }
+    set textContent(value) { this.text = value; this.children = []; }
     append(...nodes) { this.children.push(...nodes); }
     setAttribute(name, value) { this.attributes[name] = value; }
     addEventListener(name, callback) { (this.listeners[name] ||= []).push(callback); }
@@ -51,7 +54,7 @@ function harness() {
   const timers = new Map();
   let timerId = 0;
   const context = vm.createContext({
-    document, AbortController,
+    document, AbortController, URL, visualViewport: viewport,
     setTimeout: (callback, ms) => { assert.equal(ms, 25000); timers.set(++timerId, callback); return timerId; },
     clearTimeout: id => timers.delete(id),
     fetch: async (url, options) => {
@@ -195,4 +198,53 @@ test('last reply exhausts pilot and disables further sends', async () => {
   assert.equal(h.get('send').disabled, true);
   await h.submit('another');
   assert.equal(h.calls.length, 2);
+});
+
+test('assistant replies format headings, lists, emphasis and safe links without HTML insertion', async () => {
+  const h = harness();
+  await h.open();
+  h.responses.push({ data: { reply: '### Reviewing the tenancy agreement\n\nCheck the **important terms** first.\n\n* **Diplomatic clause:** Read the notice period.\n* Confirm *responsibilities* and `dates`.\n\n1. Review the agreement.\n2. Check [HDB guidance](https://www.hdb.gov.sg/).', source: 'gemini', remaining: 45 } });
+  await h.submit('What should I check before renting?');
+  const content = h.get('message-assistant').children[1];
+  assert.equal(content.children[0].tagName, 'h3');
+  assert.equal(content.children[0].textContent, 'Reviewing the tenancy agreement');
+  const list = content.children.find(node => node.tagName === 'ul');
+  assert.equal(list.children.length, 2);
+  assert.equal(list.children[0].children[0].tagName, 'strong');
+  assert.equal(list.children[0].children[0].textContent, 'Diplomatic clause:');
+  assert.equal(content.children.find(node => node.tagName === 'ol').children.length, 2);
+  const link = h.all().find(node => node.tagName === 'a' && node.textContent === 'HDB guidance');
+  assert.equal(link.href, 'https://www.hdb.gov.sg/');
+  assert.equal(link.rel, 'noopener noreferrer');
+  assert.equal(content.textContent.includes('**'), false);
+  assert.equal(content.textContent.includes('###'), false);
+  assert.equal(h.get('starters').hidden, true);
+});
+
+test('assistant links reject executable schemes and user text remains literal', async () => {
+  const h = harness();
+  await h.open();
+  h.responses.push({ data: { reply: '[Bad link](javascript:alert) [Data link](data:text/html,evil) [Invalid](http://[) <svg onload=alert(1)>\n\nVisit https://www.hdb.gov.sg/.', source: 'gemini', remaining: 45 } });
+  await h.submit('**Literal user message**');
+  assert.equal(h.get('message-user').children[1].textContent, '**Literal user message**');
+  const content = h.get('message-assistant').children[1];
+  assert.match(content.textContent, /javascript:alert/);
+  assert.match(content.textContent, /<svg onload=alert\(1\)>/);
+  assert.equal(h.all().some(node => node.tagName === 'svg'), false);
+  assert.equal(h.all().some(node => node.tagName === 'a' && /^(javascript|data):/.test(node.href || '')), false);
+  assert.ok(h.all().some(node => node.tagName === 'a' && node.href === 'https://www.hdb.gov.sg/'));
+});
+
+test('visual viewport resize and pan update the panel geometry for an on-screen keyboard', () => {
+  const events = {};
+  const viewport = { height: 667, offsetTop: 0, addEventListener(name, callback) { events[name] = callback; } };
+  const h = harness({ viewport });
+  const root = h.document.body.children[0];
+  assert.equal(root.style.values.get('--pw-viewport-height'), '667px');
+  viewport.height = 320;
+  events.resize();
+  assert.equal(root.style.values.get('--pw-viewport-height'), '320px');
+  viewport.offsetTop = 42;
+  events.scroll();
+  assert.equal(root.style.values.get('--pw-viewport-top'), '42px');
 });

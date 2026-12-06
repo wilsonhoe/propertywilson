@@ -4,13 +4,18 @@ The Cloudflare Worker in `scripts/chat-worker.mjs` serves static files through t
 
 `config/wrangler.jsonc` binds both `propertywilson.com` and `www.propertywilson.com` to the `propertywilson` Worker as custom domains. `run_worker_first` ensures that HTML injection and the API run before static asset lookup. Widget styles reset the older guides' generic section, header, heading and footer styles without editing their original pages.
 
+On phones and short windows, the chat uses the available visual viewport, with a compact header and fixed composer around a scrolling conversation. Privacy and official sources remain in an expandable section; suggested questions disappear after the first send. Reply headings, numbered/bulleted lists, emphasis, code and HTTP(S) links are built with DOM elements and text nodes. Model text is never inserted as HTML, and executable link schemes remain literal text. A new reply opens at its beginning rather than jumping to the end of a long answer.
+
 Deploy the Worker and its assets together:
 
 ```sh
 node --test tests/*.test.mjs
 npx wrangler dev --config config/wrangler.jsonc
 npx wrangler deploy --config config/wrangler.jsonc
+node scripts/verify-chatbot.mjs
 ```
+
+Cloudflare Workers Builds must use `node --test tests/*.test.mjs` as the build command and `npx wrangler deploy --config config/wrangler.jsonc && node scripts/verify-chatbot.mjs` as the deploy command, with repository root `/`. The plain `npx wrangler deploy` command misses the configuration in `config/` and can auto-detect an assets-only site. Keep the explicit configuration on both connected Git triggers. The post-deploy verifier checks both hostnames, all four pages, the two widget assets and API status using GET requests only; it exits nonzero if the chatbot is missing or unavailable without using a Gemini attempt.
 
 Never use a files-only deployment: it replaces the chat API and HTML injection with static assets. Keep `GEMINI_API_KEY` only as a Worker secret, and retain the `CHAT_BUDGET` D1 binding and `ASSETS` binding. Check `npx wrangler secret list --config config/wrangler.jsonc` and the live `/api/property-chat` response after deployment. DNS and D1 schema changes require Wilson's approval.
 
