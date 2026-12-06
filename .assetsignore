@@ -7,3 +7,4 @@ tests/**
 scripts/gemini-chat.mjs
 scripts/chat-worker.mjs
 data/chat-context.json
+README.md
